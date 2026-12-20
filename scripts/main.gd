@@ -213,7 +213,7 @@ func show_title() -> void:
 	if not first:
 		first = ng
 	first.grab_focus()
-	var help := "Use the on-screen buttons to run, jump and bark.  Add to Home Screen to play offline." if _touch() else "Arrows/WASD move  -  Space jump  -  X bark  -  P pause  -  M music"
+	var help := "Use the on-screen buttons to run, jump and bark.  Add to Home Screen to play offline." if _touch() else "Arrows/WASD move  -  Space jump  -  X bark  -  P pause  -  M music  -  F sound fx"
 	_label(help, 15, Color(1, 1, 1, 0.8), Vector2(0, 492))
 	_label("© 2026 jbarlek3-web. All rights reserved.  Made with Godot Engine.", 12, Color(1, 1, 1, 0.6), Vector2(0, 516), 960.0, HORIZONTAL_ALIGNMENT_CENTER, 4)
 
@@ -345,7 +345,7 @@ func start_level() -> void:
 	state = "play"
 	Game.save()
 	var def: Dictionary = GameData.LEVELS[Game.level_idx]
-	Game.play_music(GameData.ZONES[def["zone"]]["music"])
+	Game.enter_level_music(GameData.ZONES[def["zone"]]["music"])
 	level = Level.new()
 	level.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(level)
@@ -356,6 +356,7 @@ func start_level() -> void:
 
 
 func _end_level() -> void:
+	Game.exit_level_music()
 	get_tree().paused = false
 	if pause_panel:
 		pause_panel.visible = false
@@ -372,6 +373,7 @@ func _on_level_completed(stats: Dictionary) -> void:
 	var was_boss: bool = GameData.LEVELS[Game.level_idx].has("boss")
 	_end_level()
 	state = "summary"
+	Game.play_music(GameData.ZONES[GameData.LEVELS[Game.level_idx]["zone"]]["music"])
 	_clear_ui()
 	var z: int = GameData.LEVELS[Game.level_idx]["zone"]
 	_image(GameData.THEME_ART[GameData.ZONES[z]["theme"]] + "-blur", Rect2(0, 0, 960, 540))
@@ -474,23 +476,25 @@ func _build_pause() -> void:
 	dim.set_meta("bleed", Rect2(0, 0, 960, 540))
 	var panel := Panel.new()
 	panel.add_theme_stylebox_override("panel", _style(Color("19243b"), Color("c79851")))
-	panel.position = Vector2(300, 90)
-	panel.size = Vector2(360, 360)
+	panel.position = Vector2(300, 78)
+	panel.size = Vector2(360, 372)
 	pause_panel.add_child(panel)
 	var title := Label.new()
 	title.text = "PAUSED"
 	title.add_theme_font_size_override("font_size", 36)
 	title.add_theme_color_override("font_color", Color("ffce79"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.position = Vector2(300, 108)
+	title.position = Vector2(300, 92)
 	title.size = Vector2(360, 50)
 	pause_panel.add_child(title)
-	var resume := _button("RESUME", Vector2(330, 170), Vector2(300, 52), _toggle_pause, pause_panel)
-	_button("RESTART LEVEL", Vector2(330, 232), Vector2(300, 52), start_level, pause_panel)
-	var music := _button("MUSIC: ON", Vector2(330, 294), Vector2(300, 52), _toggle_music, pause_panel)
-	_button("SAVE & QUIT", Vector2(330, 356), Vector2(300, 52), show_title, pause_panel)
+	var resume := _button("RESUME", Vector2(330, 150), Vector2(300, 48), _toggle_pause, pause_panel)
+	_button("RESTART LEVEL", Vector2(330, 206), Vector2(300, 48), start_level, pause_panel)
+	var music := _button("MUSIC: OFF", Vector2(330, 262), Vector2(300, 48), _toggle_music, pause_panel)
+	var sfxb := _button("SOUND FX: ON", Vector2(330, 318), Vector2(300, 48), _toggle_sfx, pause_panel)
+	_button("SAVE & QUIT", Vector2(330, 374), Vector2(300, 48), show_title, pause_panel)
 	pause_panel.set_meta("resume", resume)
 	pause_panel.set_meta("music", music)
+	pause_panel.set_meta("sfx", sfxb)
 
 
 func _toggle_pause() -> void:
@@ -502,7 +506,7 @@ func _toggle_pause() -> void:
 	touch_layer.visible = not p
 	if p:
 		_input_lock = 0.0
-		(pause_panel.get_meta("music") as Button).text = "MUSIC: OFF" if Game.muted else "MUSIC: ON"
+		_refresh_audio_buttons()
 		(pause_panel.get_meta("resume") as Button).grab_focus()
 
 
@@ -606,9 +610,19 @@ func _retry() -> void:
 	start_level()
 
 
+func _refresh_audio_buttons() -> void:
+	(pause_panel.get_meta("music") as Button).text = "MUSIC: ON" if Game.music_audible() else "MUSIC: OFF"
+	(pause_panel.get_meta("sfx") as Button).text = "SOUND FX: ON" if Game.sfx_on else "SOUND FX: OFF"
+
+
 func _toggle_music() -> void:
-	Game.toggle_mute()
-	(pause_panel.get_meta("music") as Button).text = "MUSIC: OFF" if Game.muted else "MUSIC: ON"
+	Game.toggle_music()
+	_refresh_audio_buttons()
+
+
+func _toggle_sfx() -> void:
+	Game.toggle_sfx()
+	_refresh_audio_buttons()
 
 
 # ---------------- Automated checks (run with: godot -- --selftest / --shot=...) ----------------

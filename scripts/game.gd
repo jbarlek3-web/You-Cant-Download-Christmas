@@ -9,7 +9,10 @@ var lives := 3
 var presents := 0
 var elves := 0
 var play_time := 0.0
-var muted := false
+var music_on := true
+var sfx_on := true
+var _in_level := false
+var _level_music_on := false
 
 var _tex := {}
 var _music: AudioStreamPlayer
@@ -21,19 +24,25 @@ var _sfx_players: Array[AudioStreamPlayer] = []
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
+	_ensure_bus("Music")
+	_ensure_bus("SFX")
 	_music = AudioStreamPlayer.new()
 	_music.volume_db = -6.0
-	_music.bus = "Master"
+	_music.bus = "Music"
 	add_child(_music)
 	for i in 8:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -8.0
+		p.bus = "SFX"
 		add_child(p)
 		_sfx_players.append(p)
 	_build_sfx()
 	var cfg := ConfigFile.new()
 	if cfg.load("user://settings.cfg") == OK:
-		muted = cfg.get_value("audio", "muted", false)
+		# Migrate the old single "muted" flag to the separate toggles.
+		var old_muted: bool = cfg.get_value("audio", "muted", false)
+		music_on = cfg.get_value("audio", "music_on", not old_muted)
+		sfx_on = cfg.get_value("audio", "sfx_on", not old_muted)
 
 
 # ---------------- Input ----------------
@@ -57,7 +66,8 @@ func _setup_input() -> void:
 	_add_action("bark", [KEY_X, KEY_J, KEY_SHIFT], [JOY_BUTTON_X, JOY_BUTTON_B])
 	_add_action("confirm", [KEY_ENTER, KEY_SPACE, KEY_KP_ENTER], [JOY_BUTTON_A, JOY_BUTTON_START])
 	_add_action("pause", [KEY_P, KEY_ESCAPE], [JOY_BUTTON_START])
-	_add_action("mute", [KEY_M])
+	_add_action("toggle_music", [KEY_M])
+	_add_action("toggle_sfx", [KEY_F])
 	_add_action("new_game", [KEY_N])
 	_add_action("skip", [KEY_ESCAPE, KEY_S])
 	var ax := InputEventJoypadMotion.new()
@@ -71,8 +81,10 @@ func _setup_input() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("mute"):
-		toggle_mute()
+	if event.is_action_pressed("toggle_music"):
+		toggle_music()
+	elif event.is_action_pressed("toggle_sfx"):
+		toggle_sfx()
 
 
 # ---------------- Textures ----------------
@@ -137,32 +149,94 @@ func clear_save() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 
 
-# ---------------- Music ----------------
+# ---------------- Music and sound effects (separate toggles) ----------------
+func _ensure_bus(bus_name: String) -> void:
+	if AudioServer.get_bus_index(bus_name) == -1:
+		var idx := AudioServer.bus_count
+		AudioServer.add_bus(idx)
+		AudioServer.set_bus_name(idx, bus_name)
+		AudioServer.set_bus_send(idx, "Master")
+
+
+func _save_audio_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load("user://settings.cfg")
+	cfg.set_value("audio", "music_on", music_on)
+	cfg.set_value("audio", "sfx_on", sfx_on)
+	cfg.save("user://settings.cfg")
+
+
+## Music is audible in menus when music_on; inside a level it is OFF by
+## default and only plays if the player turns it on for that level.
+func music_audible() -> bool:
+	return music_on and (not _in_level or _level_music_on)
+
+
+func _refresh_music() -> void:
+	if music_audible() and _music.stream:
+		if not _music.playing:
+			_music.play()
+	else:
+		_music.stop()
+
+
 func play_music(name: String) -> void:
-	if name == _music_name and _music.playing:
+	_in_level = false
+	_level_music_on = false
+	if name == _music_name and _music.stream:
+		_refresh_music()
 		return
 	_music_name = name
 	var stream: AudioStreamMP3 = load("res://assets/music/%s.mp3" % name)
 	stream.loop = true
 	_music.stream = stream
-	if not muted:
-		_music.play()
+	_refresh_music()
 
 
-func toggle_mute() -> void:
-	muted = not muted
-	if muted:
-		_music.stop()
-	elif _music.stream:
-		_music.play()
-	var cfg := ConfigFile.new()
-	cfg.set_value("audio", "muted", muted)
-	cfg.save("user://settings.cfg")
+## Called when a level starts: load the zone track but keep music OFF by
+## default; sound effects stay on. The pause menu / M key can turn the
+## level music on, and the next level starts with it off again.
+func enter_level_music(name: String) -> void:
+	_in_level = true
+	_level_music_on = false
+	if name != _music_name or not _music.stream:
+		_music_name = name
+		var stream: AudioStreamMP3 = load("res://assets/music/%s.mp3" % name)
+		stream.loop = true
+		_music.stream = stream
+	_refresh_music()
+
+
+func exit_level_music() -> void:
+	_in_level = false
+	_level_music_on = false
+
+
+func toggle_music() -> void:
+	if _in_level:
+		if music_audible():
+			_level_music_on = false
+		else:
+			_level_music_on = true
+			music_on = true
+			_save_audio_settings()
+	else:
+		music_on = not music_on
+		_save_audio_settings()
+	_refresh_music()
+
+
+func toggle_sfx() -> void:
+	sfx_on = not sfx_on
+	if not sfx_on:
+		for p in _sfx_players:
+			p.stop()
+	_save_audio_settings()
 
 
 # ---------------- Sound effects (synthesized) ----------------
 func sfx(name: String) -> void:
-	if muted or not _sfx.has(name):
+	if not sfx_on or not _sfx.has(name):
 		return
 	for p in _sfx_players:
 		if not p.playing:

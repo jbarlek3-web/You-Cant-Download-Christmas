@@ -22,7 +22,8 @@ Santa replaced his elves with robots, and now the robots make jeans instead of t
 | Jump (hold for higher) | Space, W or Up | A |
 | Bark | X, J or Shift | X or B |
 | Pause | P or Esc | Start |
-| Music on/off | M | |
+| Music on/off | M | Pause menu button too; music is off by default in levels |
+| Sound effects on/off | F | Pause menu button too; on by default |
 
 On touch screens, on-screen buttons appear during play. The game saves when each level starts. Use **Continue** on the title screen to pick up where you left off.
 
