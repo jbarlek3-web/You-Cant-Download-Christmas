@@ -1,1 +1,105 @@
-# You-Cant-Download-Christmas
+# You Can't Download Christmas
+
+**Keeley & Sniper: The North Pole Rescue.** A Christmas platformer for Godot 4.8 that plays like Shadow Shepherds.
+
+Santa replaced his elves with robots, and now the robots make jeans instead of trains and the toy machine only makes ham. He calls Keeley and Sniper in Pennsylvania. The two dogs have to get the elves back and stop the Mega Downloader before it downloads Christmas.
+
+## Play
+
+1. Install [Godot 4.8](https://godotengine.org/download) (the standard build; C# is not needed).
+2. Open Godot, choose **Import**, and select this folder's `project.godot`.
+3. Press **F5** to run.
+
+| Action | Keyboard | Gamepad |
+| --- | --- | --- |
+| Move | Arrows or A/D | D-pad or left stick |
+| Jump (hold for higher) | Space, W or Up | A |
+| Bark | X, J or Shift | X or B |
+| Pause | P or Esc | Start |
+| Music on/off | M | |
+
+On touch screens, on-screen buttons appear during play. The game saves when each level starts. Use **Continue** on the title screen to pick up where you left off.
+
+## How it plays
+
+These mechanics come from Shadow Shepherds:
+
+- **Pick a dog.** Keeley jumps higher and has 3 hearts. Sniper runs faster, barks farther and has 4 hearts.
+- **Run and jump.** Coyote time and jump buffering make jumps forgiving. Hold jump to go higher.
+- **Stomp** most enemies to knock them out. Bounce off them to reach higher places.
+- **Bark** to stun enemies in front of you, damage them, and knock projectiles out of the air.
+- **Collect presents.** Every 50 presents gives an extra life.
+- **Rescue elves.** Each level hides lost elves. Touch one to hire it back.
+- **Power-ups:**
+  - Golden bell: invincibility.
+  - Candy cane: double jump.
+  - Shooting star: speed.
+  - Ornament: one heart back.
+- **Checkpoints:** touch a candy-cane pole to set your respawn point.
+- **Bosses** attack in patterns and then leave an opening. Stomp or bark at them while they are dazed, overheated, tired or stuck.
+
+## Zones
+
+| Zone | Music | Boss |
+| --- | --- | --- |
+| 1. Snowy Pennsylvania | Santa Calls Joedad in Pennsylvania | The Snow Plow 3000 |
+| 2. The Toy Factory | You Can't Download Christmas (chorus) | The Jammed Toy Machine |
+| 3. The Teddy Bear Tax Office | Teddy Bears Filing Taxes | The Teddy Bear Auditor |
+| 4. The Elf Village | Elves Demand Double Pay | The Giant Nutcracker |
+| 5. The Download Core | Final Chorus: Long Live Christmas Day | The Mega Downloader |
+
+There are 20 levels: three per zone plus a boss. Story cards play between zones, using stills from the song videos and captions from the coloring book. "HEY HEY Keeley and Sniper Led the Way" plays on character select and over the ending.
+
+## Project layout
+
+```
+project.godot           Godot project (960x540, scales to any window)
+scenes/main.tscn        Entry scene
+scripts/
+  data.gd               Characters, zones, level segments, levels, bosses, story text
+  game.gd               Autoload: input map, save file, music, synthesized sound effects
+  main.gd               Title, select, story, zone intros, summaries, pause, touch controls
+  level.gd              Builds a level from segments; collisions, items, enemies, HUD
+  player.gd             Keeley / Sniper controller
+  enemy.gd              Robots, toys, snowballs, jeans, hams, drones, cannons, icicles
+  boss.gd               The five bosses
+  art.gd                Procedural drawing for things not on the sprite sheet
+  background.gd         Themed parallax backgrounds
+  tiles_view.gd         Themed tiles
+assets/
+  sprites/              Cut from the Keeley & Sniper Christmas sprite sheet
+  art/                  Stills from the song videos (plus blurred versions for backgrounds)
+  music/                Songs taken from the uploaded videos
+```
+
+### Adding or changing levels
+
+Each level in `scripts/data.gd` is a list of named segments placed side by side. A segment is a small grid of characters:
+
+| Character | Meaning |
+| --- | --- |
+| `=` | ground |
+| `#` | solid |
+| `~` | ice |
+| `p` | one-way shelf |
+| `>` `<` | conveyor belt |
+| `^` | spikes |
+| `P` | moving platform |
+| `o` | present |
+| `E` | elf |
+| `K` | checkpoint |
+| `H` | goal |
+| `e` | ground enemy from the zone's list |
+| `a` | air enemy from the zone's list |
+| `c` | ham cannon |
+| `i` | icicle |
+
+To change a level, rearrange its segments or write new ones.
+
+### Checks
+
+```
+godot --headless --path . -- --selftest             # loads, plays and finishes all 20 levels
+godot --headless --path . -- --bot=0:keeley:60      # a bot runs level 0 as Keeley
+godot --path . -- --shot=level:7:3:/tmp/boss.png    # screenshot after 3 seconds
+```
