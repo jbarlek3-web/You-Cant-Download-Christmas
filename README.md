@@ -20,6 +20,18 @@ Santa replaced his elves with robots, and now the robots make jeans instead of t
 
 On touch screens, on-screen buttons appear during play. The game saves when each level starts. Use **Continue** on the title screen to pick up where you left off.
 
+## Play on a phone (PWA)
+
+The game is built mobile-first and exports as a Progressive Web App:
+
+- Landscape, full screen, with large touch buttons: ◀ ▶ on the left, jump and bark on the right, pause at top right. Holding a direction while tapping jump works.
+- Wide phones see more of the level. On narrower screens such as iPads, the menus scale to fit. Holding the phone upright shows "Turn your phone sideways" and pauses the game.
+- After the first visit it works offline. Use **Add to Home Screen** (Share menu on iPhone, browser menu on Android) to install it like an app.
+
+**Publishing:** `.github/workflows/pages.yml` builds the web export on every push to `main` and publishes it to GitHub Pages. To turn it on, open the repository's **Settings → Pages** and set **Source** to **GitHub Actions**. Pages for a private repository needs a paid GitHub plan; otherwise make the repository public or host the `build/web` folder anywhere that serves static files over HTTPS.
+
+**Building it yourself:** with Godot 4.8 on your PATH as `godot` and the 4.8 export templates installed, run `./tools/build_web.sh`. The build lands in `build/web`. Serve that folder over HTTP (for example `python3 -m http.server` inside it) and open `index.html`. The script also patches the service worker, because Godot's generated one breaks on the apostrophe in the game's name.
+
 ## How it plays
 
 These mechanics come from Shadow Shepherds:

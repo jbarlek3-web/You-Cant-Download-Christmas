@@ -20,16 +20,20 @@ func setup(lvl: Node) -> void:
 
 
 func _tile(r: int, c: int) -> String:
-	if r < 0 or r >= level.grid.size() or c < 0 or c >= level.cols:
+	if r < 0 or r >= level.grid.size():
 		return "."
-	return level.grid[r][c]
+	return level.grid[r][clampi(c, 0, level.cols - 1)]
 
 
 func _draw() -> void:
 	var pal: Dictionary = PALETTES[level.theme]
+	var ext := int(get_meta("extend", 0)) / T
 	for r in level.grid.size():
-		for c in level.cols:
-			var ch: String = level.grid[r][c]
+		for c in range(-ext, level.cols + ext):
+			var src := clampi(c, 0, level.cols - 1)
+			var ch: String = level.grid[r][src]
+			if src != c and not (ch in "=#"):
+				continue
 			if ch == ".":
 				continue
 			var p := Vector2(c * T, r * T)

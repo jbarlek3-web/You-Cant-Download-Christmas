@@ -13,6 +13,9 @@ var story_next := Callable()
 var _input_lock := 0.0
 var _select_idx := 1
 var _intro_token := 0
+var _last_view := Vector2.ZERO
+var rotate_hint: ColorRect
+var touch_buttons := {}
 
 
 func _ready() -> void:
@@ -29,19 +32,70 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_input_lock -= delta
+	var vs := view_size()
+	if vs != _last_view:
+		_last_view = vs
+		_layout()
 	if state == "play" and level:
 		Game.play_time += delta
 
 
 # ---------------- Helpers ----------------
+func _touch() -> bool:
+	return DisplayServer.is_touchscreen_available()
+
+
+## The game is designed at 960x540 but fills wider (phone) screens.
+func view_size() -> Vector2:
+	return get_viewport().get_visible_rect().size
+
+
+func ui_scale() -> float:
+	return minf(1.0, view_size().x / 960.0)
+
+
+func view_offset() -> Vector2:
+	return (view_size() - Vector2(960, 540) * ui_scale()) / 2.0
+
+
+func _layout() -> void:
+	var sc := ui_scale()
+	var off := view_offset()
+	var vs := view_size()
+	for root in [ui, pause_panel]:
+		if not is_instance_valid(root):
+			continue
+		root.scale = Vector2(sc, sc)
+		root.position = off
+		for c in root.get_children():
+			if c.has_meta("bleed"):
+				var r: Rect2 = c.get_meta("bleed")
+				c.position = Vector2(-off.x / sc, r.position.y - off.y / sc)
+				c.size = Vector2(vs.x / sc, r.size.y + (off.y / sc * 2.0 if r.size.y >= 540 else 0.0))
+	_layout_touch(vs)
+	if rotate_hint:
+		var win := Vector2(DisplayServer.window_get_size())
+		var portrait := win.y > win.x * 1.05
+		rotate_hint.visible = portrait
+		rotate_hint.size = vs
+		var lbl: Label = rotate_hint.get_child(0)
+		lbl.size = vs
+		if portrait and state == "play" and not get_tree().paused:
+			_toggle_pause()
+
+
+func _bleed(c: Control, rect: Rect2) -> void:
+	if rect.position.x <= 0 and rect.size.x >= 960:
+		c.set_meta("bleed", rect)
 func _clear_ui() -> void:
 	if ui:
 		ui.queue_free()
 	ui = Control.new()
-	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.size = Vector2(960, 540)
 	ui.mouse_filter = Control.MOUSE_FILTER_PASS
 	ui_layer.add_child(ui)
 	_input_lock = 0.25
+	_layout.call_deferred()
 
 
 func _label(text: String, size: int, color: Color, pos: Vector2, width := 960.0, align := HORIZONTAL_ALIGNMENT_CENTER, outline := 8) -> Label:
@@ -73,6 +127,7 @@ func _image(name: String, rect: Rect2, cover := true) -> TextureRect:
 	tr.size = rect.size
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(tr)
+	_bleed(tr, rect)
 	return tr
 
 
@@ -83,6 +138,7 @@ func _shade(rect: Rect2, col: Color) -> ColorRect:
 	c.size = rect.size
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(c)
+	_bleed(c, rect)
 	return c
 
 
@@ -146,6 +202,7 @@ func show_title() -> void:
 	g.size = Vector2(960, 540)
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(g)
+	_bleed(g, Rect2(0, 0, 960, 540))
 	_label("YOU CAN'T", 44, Color("fff6e0"), Vector2(0, 18))
 	_label("DOWNLOAD CHRISTMAS!", 64, Color("ff4d5e"), Vector2(0, 62))
 	_label("KEELEY & SNIPER: THE NORTH POLE RESCUE", 22, Color("ffd84a"), Vector2(0, 148))
@@ -158,7 +215,8 @@ func show_title() -> void:
 	if not first:
 		first = ng
 	first.grab_focus()
-	_label("Arrows/WASD move  -  Space jump  -  X bark  -  P pause  -  M music", 15, Color(1, 1, 1, 0.8), Vector2(0, 510))
+	var help := "Use the on-screen buttons to run, jump and bark.  Add to Home Screen to play offline." if _touch() else "Arrows/WASD move  -  Space jump  -  X bark  -  P pause  -  M music"
+	_label(help, 15, Color(1, 1, 1, 0.8), Vector2(0, 510))
 
 
 func _continue_game() -> void:
@@ -213,7 +271,7 @@ func show_select() -> void:
 	buttons[0].focus_neighbor_right = buttons[1].get_path()
 	buttons[1].focus_neighbor_left = buttons[0].get_path()
 	buttons[_select_idx].grab_focus()
-	_label("Left / Right to choose, Space to start", 16, Color(1, 1, 1, 0.8), Vector2(0, 496))
+	_label("Tap a hero to start" if _touch() else "Left / Right to choose, Space to start", 16, Color(1, 1, 1, 0.8), Vector2(0, 496))
 
 
 func _pick(id: String) -> void:
@@ -241,10 +299,8 @@ func _show_card() -> void:
 	tw.tween_property(img, "scale", Vector2(1.08, 1.08), 7.0).from(Vector2(1.0, 1.0))
 	_shade(Rect2(0, 400, 960, 140), Color(0.05, 0.02, 0.08, 0.82))
 	_label(card["text"], 22, Color("fff6e0"), Vector2(40, 418), 880, HORIZONTAL_ALIGNMENT_CENTER, 6)
-	var dots := ""
-	for i in story_cards.size():
-		dots += ("● " if i == story_i else "○ ")
-	_label(dots + "    SPACE / TAP  ▶", 14, Color("ffd84a"), Vector2(0, 512))
+	var hint := "TAP TO CONTINUE" if _touch() else "SPACE TO CONTINUE  -  ESC TO SKIP"
+	_label("%d / %d    %s" % [story_i + 1, story_cards.size(), hint], 14, Color("ffd84a"), Vector2(0, 512))
 
 
 func _advance_story(skip_all := false) -> void:
@@ -279,7 +335,7 @@ func show_zone_intro(z: int) -> void:
 	_label("ZONE %d" % (z + 1), 28, Color("ffd84a"), Vector2(0, 170))
 	_label(zd["name"], 52, zd["color"], Vector2(0, 210))
 	_label(zd["subtitle"], 20, Color("fff6e0"), Vector2(80, 296), 800)
-	_label("SPACE / TAP to start", 16, Color(1, 1, 1, 0.75), Vector2(0, 470))
+	_label("TAP to start" if _touch() else "SPACE to start", 16, Color(1, 1, 1, 0.75), Vector2(0, 470))
 	_intro_token += 1
 	get_tree().create_timer(3.5).timeout.connect(_auto_start.bind(_intro_token))
 
@@ -409,13 +465,14 @@ func _build_pause() -> void:
 	layer.layer = 20
 	add_child(layer)
 	pause_panel = Control.new()
-	pause_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pause_panel.size = Vector2(960, 540)
 	pause_panel.visible = false
 	layer.add_child(pause_panel)
 	var dim := ColorRect.new()
 	dim.color = Color(0.02, 0.02, 0.08, 0.7)
 	dim.size = Vector2(960, 540)
 	pause_panel.add_child(dim)
+	dim.set_meta("bleed", Rect2(0, 0, 960, 540))
 	var panel := Panel.new()
 	panel.add_theme_stylebox_override("panel", _style(Color("19243b"), Color("c79851")))
 	panel.position = Vector2(300, 90)
@@ -464,6 +521,7 @@ func _circle_tex(r: int, col: Color, label: String) -> Texture2D:
 
 
 func _touch_button(action: String, pos: Vector2, r: int, label: String) -> void:
+	touch_buttons[action] = r
 	var b := TouchScreenButton.new()
 	b.texture_normal = _circle_tex(r, Color(0.15, 0.15, 0.25, 0.45), label)
 	b.texture_pressed = _circle_tex(r, Color(1, 0.8, 0.4, 0.55), label)
@@ -471,6 +529,11 @@ func _touch_button(action: String, pos: Vector2, r: int, label: String) -> void:
 	b.position = pos
 	b.visibility_mode = TouchScreenButton.VISIBILITY_TOUCHSCREEN_ONLY
 	b.passby_press = true
+	b.name = action
+	var shape := CircleShape2D.new()
+	shape.radius = r * 1.25
+	b.shape = shape
+	b.shape_centered = true
 	touch_layer.add_child(b)
 	var l := Label.new()
 	l.text = label
@@ -488,11 +551,44 @@ func _build_touch() -> void:
 	touch_layer.layer = 15
 	touch_layer.visible = false
 	add_child(touch_layer)
-	_touch_button("move_left", Vector2(20, 440), 40, "<")
-	_touch_button("move_right", Vector2(112, 440), 40, ">")
-	_touch_button("jump", Vector2(850, 430), 46, "^")
-	_touch_button("bark", Vector2(752, 400), 38, "BARK")
-	_touch_button("pause", Vector2(900, 52), 22, "II")
+	_touch_button("move_left", Vector2.ZERO, 54, "<")
+	_touch_button("move_right", Vector2.ZERO, 54, ">")
+	_touch_button("jump", Vector2.ZERO, 60, "^")
+	_touch_button("bark", Vector2.ZERO, 48, "BARK")
+	_touch_button("pause", Vector2.ZERO, 26, "II")
+	# Portrait warning: the game is played sideways.
+	var hl := CanvasLayer.new()
+	hl.layer = 30
+	add_child(hl)
+	rotate_hint = ColorRect.new()
+	rotate_hint.color = Color(0.04, 0.03, 0.09, 0.97)
+	rotate_hint.visible = false
+	hl.add_child(rotate_hint)
+	var l := Label.new()
+	l.text = "Turn your phone sideways\nto play!"
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 40)
+	l.add_theme_color_override("font_color", Color("ffd84a"))
+	rotate_hint.add_child(l)
+
+
+## Touch buttons sit in the screen corners, clear of the safe-area edges.
+func _layout_touch(vs: Vector2) -> void:
+	if touch_buttons.is_empty():
+		return
+	var m := 22.0
+	var place := {
+		"move_left": Vector2(m, vs.y - m - 108),
+		"move_right": Vector2(m + 122, vs.y - m - 108),
+		"jump": Vector2(vs.x - m - 120, vs.y - m - 120),
+		"bark": Vector2(vs.x - m - 236, vs.y - m - 150),
+		"pause": Vector2(vs.x - m - 52, 52),
+	}
+	for a in place:
+		var b: TouchScreenButton = touch_layer.get_node_or_null(a)
+		if b:
+			b.position = place[a]
 
 
 func _on_button(cb: Callable) -> void:

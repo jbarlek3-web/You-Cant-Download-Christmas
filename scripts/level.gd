@@ -181,6 +181,12 @@ func _build() -> void:
 	camera = Camera2D.new()
 	camera.limit_left = 0
 	camera.limit_right = int(level_w)
+	if def.has("boss"):
+		# One-screen arena: on wide phones, centre it and show scenery past the walls.
+		var extra := 400
+		camera.limit_left = -extra
+		camera.limit_right = int(level_w) + extra
+		tiles.set_meta("extend", extra)
 	camera.limit_top = 0
 	camera.limit_bottom = int(level_h)
 	camera.position_smoothing_enabled = true
@@ -371,7 +377,10 @@ func _physics_process(delta: float) -> void:
 			_respawn()
 
 	# Camera
-	camera.global_position = player.global_position + Vector2(0, -40)
+	if def.has("boss"):
+		camera.global_position = Vector2(level_w / 2.0, player.global_position.y - 40)
+	else:
+		camera.global_position = player.global_position + Vector2(0, -40)
 	if _shake > 0:
 		_shake -= delta
 		camera.offset = Vector2(randf_range(-6, 6), randf_range(-6, 6)) * (_shake * 3.0)
@@ -750,7 +759,9 @@ func _text(ci: CanvasItem, pos: Vector2, s: String, size: int, col: Color, cente
 
 func _draw_hud() -> void:
 	var ci := hud
-	ci.draw_rect(Rect2(0, 0, 960, 44), Color(0.05, 0.03, 0.1, 0.55))
+	var vw := hud.get_viewport_rect().size.x
+	var cx := vw / 2.0
+	ci.draw_rect(Rect2(0, 0, vw, 44), Color(0.05, 0.03, 0.1, 0.55))
 	for i in player.data["max_hp"]:
 		Art.heart(ci, Vector2(24 + i * 30, 22), 24, Color("ff4d6d") if i < player.hp else Color(1, 1, 1, 0.2))
 	var hx: float = 24 + player.data["max_hp"] * 30 + 10
@@ -761,9 +772,9 @@ func _draw_hud() -> void:
 	if elves.size() > 0:
 		Art.sprite_at(ci, "elf_idle", Vector2(hx + 186, 42), 36)
 		_text(ci, Vector2(hx + 204, 30), "%d/%d" % [got_elves, elves.size()], 20, Color("7cf5c4"))
-	_text(ci, Vector2(940 - ThemeDB.fallback_font.get_string_size(def["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, 20), def["name"], 16, GameData.ZONES[zone]["color"])
+	_text(ci, Vector2(vw - 20 - ThemeDB.fallback_font.get_string_size(def["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, 20), def["name"], 16, GameData.ZONES[zone]["color"])
 	var tstr := "%d:%02d" % [int(time) / 60, int(time) % 60]
-	_text(ci, Vector2(940 - ThemeDB.fallback_font.get_string_size(tstr, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, 38), tstr, 16, Color.WHITE)
+	_text(ci, Vector2(vw - 20 - ThemeDB.fallback_font.get_string_size(tstr, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, 38), tstr, 16, Color.WHITE)
 	# power-ups
 	var py := 64
 	if player.invincible > 0:
@@ -777,17 +788,17 @@ func _draw_hud() -> void:
 	# boss bar
 	if boss and not boss.dead:
 		var bw := 420.0
-		var bx := 480 - bw / 2
+		var bx := cx - bw / 2
 		ci.draw_rect(Rect2(bx - 4, 500, bw + 8, 22), Color(0, 0, 0, 0.7))
 		ci.draw_rect(Rect2(bx, 504, bw * boss.hp / boss.max_hp, 14), Color("ff4d5e"))
 		var label := boss.display_name()
 		if boss.type == "downloader":
 			label = "DOWNLOADING CHRISTMAS... %d%%" % boss.download_pct()
-		_text(ci, Vector2(480, 494), label, 18, Color.WHITE, true)
+		_text(ci, Vector2(cx, 494), label, 18, Color.WHITE, true)
 		if boss.vulnerable():
-			_text(ci, Vector2(480, 476), "NOW! STOMP OR BARK!", 16, Color("ffe36b"), true)
+			_text(ci, Vector2(cx, 476), "NOW! STOMP OR BARK!", 16, Color("ffe36b"), true)
 	if _banner_t > 0:
 		var a := clampf(_banner_t * 2, 0, 1)
-		_text(ci, Vector2(480, 150), _banner, 34, Color(1, 0.95, 0.75, a), true)
+		_text(ci, Vector2(cx, 150), _banner, 34, Color(1, 0.95, 0.75, a), true)
 	if not player.alive and Game.lives <= 0:
-		_text(ci, Vector2(480, 270), "OH NO!", 40, Color("ff6b81"), true)
+		_text(ci, Vector2(cx, 270), "OH NO!", 40, Color("ff6b81"), true)

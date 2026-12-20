@@ -6,30 +6,32 @@ var level: Node
 var art: Texture2D
 var flakes: Array = []
 var t := 0.0
+var vs := Vector2(960, 540)
 
 
 func setup(lvl: Node) -> void:
 	level = lvl
 	art = Game.tex(GameData.THEME_ART[lvl.theme] + "-blur")
 	for i in 90:
-		flakes.append(Vector3(randf() * 960, randf() * 540, randf_range(0.4, 1.0)))
+		flakes.append(Vector3(randf() * 1400, randf() * 540, randf_range(0.4, 1.0)))
 
 
 func _process(delta: float) -> void:
 	t += delta
+	vs = get_viewport_rect().size
 	for i in flakes.size():
 		var f: Vector3 = flakes[i]
 		f.y += (30 + 60 * f.z) * delta
 		f.x += sin(t + i) * 12 * delta
 		if f.y > 545:
 			f.y = -5
-			f.x = randf() * 960
+			f.x = randf() * vs.x
 		flakes[i] = f
 
 
 func _cam() -> Vector2:
 	if level and level.camera:
-		return level.camera.get_screen_center_position() - Vector2(480, 270)
+		return level.camera.get_screen_center_position() - vs / 2.0
 	return Vector2.ZERO
 
 
@@ -38,11 +40,12 @@ func _draw() -> void:
 	var theme: String = level.theme
 	# Soft-focus still, slightly larger than the screen so it can drift.
 	var drift := -fmod(cam.x * 0.03, 60.0)
-	draw_texture_rect(art, Rect2(drift - 10, -20, 1040, 580), false)
+	var aw := maxf(vs.x + 80.0, 1040.0)
+	draw_texture_rect(art, Rect2(drift - 10, -20, aw, aw * 580.0 / 1040.0), false)
 	var tint: Color = {"snowday": Color(0.1, 0.15, 0.35, 0.25), "village": Color(0.05, 0.05, 0.25, 0.35),
 		"factory": Color(0.2, 0.05, 0.05, 0.3), "workshop": Color(0.25, 0.12, 0.02, 0.3),
 		"core": Color(0.0, 0.05, 0.2, 0.55)}[theme]
-	draw_rect(Rect2(0, 0, 960, 540), tint)
+	draw_rect(Rect2(Vector2.ZERO, vs), tint)
 	match theme:
 		"snowday": _snowday(cam)
 		"village": _village(cam)
@@ -62,7 +65,7 @@ func _tiled(cam: Vector2, factor: float, period: float, fn: Callable) -> void:
 	var off := -fmod(cam.x * factor, period)
 	var x := off - period
 	var k := int(floor(cam.x * factor / period)) - 1
-	while x < 960 + period:
+	while x < vs.x + period:
 		fn.call(x, k)
 		x += period
 		k += 1
@@ -99,7 +102,7 @@ func _workshop(cam: Vector2) -> void:
 
 
 func _core(cam: Vector2) -> void:
-	for i in 20:
+	for i in int(vs.x / 48) + 2:
 		var gx := -fmod(cam.x * 0.25, 48.0) + i * 48
 		draw_line(Vector2(gx, 0), Vector2(gx, 540), Color(0.3, 0.8, 1, 0.08), 1)
 	_tiled(cam, 0.35, 300, _layer6)
