@@ -47,7 +47,7 @@ jobs:
       - name: Export the web build
         run: |
           export PATH="$HOME/godot:$PATH"
-          ./tools/build_web.sh
+          bash tools/build_web.sh
 
       - uses: actions/upload-pages-artifact@v3
         with:
