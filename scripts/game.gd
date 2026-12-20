@@ -80,6 +80,8 @@ func tex(name: String) -> Texture2D:
 	if not _tex.has(name):
 		var path := "res://assets/sprites/%s.png" % name
 		if not ResourceLoader.exists(path):
+			path = "res://assets/art/%s.png" % name
+		if not ResourceLoader.exists(path):
 			path = "res://assets/art/%s.jpg" % name
 		_tex[name] = load(path)
 	return _tex[name]

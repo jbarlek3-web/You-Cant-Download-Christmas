@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/art/poster.jpg" alt="You Can't Download Christmas: Keeley & Sniper, The North Pole Rescue" width="360">
+  <img src="assets/art/logo.svg" alt="You Can't Download Christmas: Keeley & Sniper, The North Pole Rescue" width="520">
 </p>
 
 # You Can't Download Christmas

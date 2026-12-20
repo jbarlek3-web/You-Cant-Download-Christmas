@@ -203,9 +203,7 @@ func show_title() -> void:
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(g)
 	_bleed(g, Rect2(0, 0, 960, 540))
-	_label("YOU CAN'T", 44, Color("fff6e0"), Vector2(0, 18))
-	_label("DOWNLOAD CHRISTMAS!", 64, Color("ff4d5e"), Vector2(0, 62))
-	_label("KEELEY & SNIPER: THE NORTH POLE RESCUE", 22, Color("ffd84a"), Vector2(0, 148))
+	_image("logo", Rect2(265, 4, 430, 454), false)
 	var y := 372.0
 	var first: Button
 	if Game.has_save():
