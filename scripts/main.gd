@@ -216,7 +216,8 @@ func show_title() -> void:
 		first = ng
 	first.grab_focus()
 	var help := "Use the on-screen buttons to run, jump and bark.  Add to Home Screen to play offline." if _touch() else "Arrows/WASD move  -  Space jump  -  X bark  -  P pause  -  M music"
-	_label(help, 15, Color(1, 1, 1, 0.8), Vector2(0, 510))
+	_label(help, 15, Color(1, 1, 1, 0.8), Vector2(0, 492))
+	_label("© 2026 jbarlek3-web. All rights reserved.  Made with Godot Engine.", 12, Color(1, 1, 1, 0.6), Vector2(0, 516), 960.0, HORIZONTAL_ALIGNMENT_CENTER, 4)
 
 
 func _continue_game() -> void:

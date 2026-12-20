@@ -1,4 +1,10 @@
+<p align="center">
+  <img src="assets/art/poster.jpg" alt="You Can't Download Christmas: Keeley & Sniper, The North Pole Rescue" width="360">
+</p>
+
 # You Can't Download Christmas
+
+**Play:** https://jbarlek3-web.github.io/You-Cant-Download-Christmas/
 
 **Keeley & Sniper: The North Pole Rescue.** A Christmas platformer for Godot 4.8 that plays like Shadow Shepherds.
 
@@ -115,3 +121,9 @@ godot --headless --path . -- --selftest             # loads, plays and finishes 
 godot --headless --path . -- --bot=0:keeley:60      # a bot runs level 0 as Keeley
 godot --path . -- --shot=level:7:3:/tmp/boss.png    # screenshot after 3 seconds
 ```
+
+## Copyright and license
+
+Copyright © 2026 jbarlek3-web. All rights reserved.
+
+The code, characters, art, music and story are proprietary. The repository is public so the game can be hosted, but that grants no right to copy, change or redistribute any of it. See [LICENSE](LICENSE). The Godot Engine is used under its MIT license; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
