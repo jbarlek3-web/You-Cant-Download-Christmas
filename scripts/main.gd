@@ -16,6 +16,8 @@ var _intro_token := 0
 var _last_view := Vector2.ZERO
 var rotate_hint: ColorRect
 var touch_buttons := {}
+var _summary_dog: TextureRect
+var _dog_buttons := {}
 
 
 func _ready() -> void:
@@ -380,7 +382,7 @@ func _on_level_completed(stats: Dictionary) -> void:
 	_shade(Rect2(0, 0, 960, 540), Color(0.05, 0.02, 0.1, 0.55))
 	_label("ZONE CLEAR!" if was_boss else "LEVEL CLEAR!", 52, Color("ffd84a"), Vector2(0, 40))
 	_label(GameData.LEVELS[Game.level_idx]["name"], 22, Color("fff6e0"), Vector2(0, 112))
-	_image(Game.char_id + "_happy", Rect2(60, 180, 260, 240), false)
+	_summary_dog = _image(Game.char_id + "_happy", Rect2(60, 180, 260, 240), false)
 	if Game.elves > 0:
 		_image("elf_cheer", Rect2(250, 260, 110, 150), false)
 	_image("santa_thumbs", Rect2(640, 170, 240, 260), false)
@@ -395,7 +397,41 @@ func _on_level_completed(stats: Dictionary) -> void:
 	if not last:
 		Game.save()
 	var b := _button("THE END?" if last else "CONTINUE", Vector2(330, 440), Vector2(300, 56), _after_summary)
+	_dog_buttons.clear()
+	if not last:
+		# Switch dogs for the next level: K = Keeley, S = Sniper.
+		_label("NEXT DOG", 16, Color("ffe9a8"), Vector2(80, 420), 220, HORIZONTAL_ALIGNMENT_CENTER, 4)
+		var ids := ["keeley", "sniper"]
+		for i in 2:
+			var id: String = ids[i]
+			var db := _button(id.left(1).to_upper(), Vector2(100 + i * 100, 446), Vector2(80, 52), func(): _switch_dog(id))
+			db.tooltip_text = GameData.CHARACTERS[id]["name"]
+			_dog_buttons[id] = db
+		_dog_buttons["sniper"].focus_neighbor_right = b.get_path()
+		b.focus_neighbor_left = _dog_buttons["sniper"].get_path()
+		_refresh_dog_buttons()
 	b.grab_focus()
+
+
+func _switch_dog(id: String) -> void:
+	if state != "summary" or Game.char_id == id:
+		return
+	Game.char_id = id
+	Game.save()
+	if is_instance_valid(_summary_dog):
+		_summary_dog.texture = Game.tex(id + "_happy")
+	_refresh_dog_buttons()
+
+
+func _refresh_dog_buttons() -> void:
+	for id in _dog_buttons:
+		var db: Button = _dog_buttons[id]
+		if id == Game.char_id:
+			db.add_theme_stylebox_override("normal", _style(Color("ffd84a"), Color.WHITE))
+			db.add_theme_color_override("font_color", Color("1a0d05"))
+		else:
+			db.add_theme_stylebox_override("normal", _style(Color(0.55, 0.06, 0.1, 0.92), Color("ffd84a")))
+			db.add_theme_color_override("font_color", Color("fff6e0"))
 
 
 func _after_summary() -> void:
@@ -458,6 +494,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		"title":
 			if event.is_action_pressed("new_game"):
 				show_select()
+		"summary":
+			if event is InputEventKey and event.pressed and not event.echo:
+				if event.physical_keycode == KEY_K and _dog_buttons.has("keeley"):
+					_switch_dog("keeley")
+				elif event.physical_keycode == KEY_S and _dog_buttons.has("sniper"):
+					_switch_dog("sniper")
 
 
 # ---------------- Pause ----------------
@@ -682,6 +724,14 @@ func _shot(spec: String) -> void:
 		"story": play_story(p[1], show_title)
 		"zone": show_zone_intro(int(p[1]))
 		"ending": show_ending()
+		"summary":
+			# summary:<level>[k]: level-clear screen; a trailing k switches to Keeley.
+			Game.new_run("sniper")
+			Game.level_idx = int(p[1].trim_suffix("k"))
+			_on_level_completed({"presents": 12, "presents_total": 20, "elves": 1, "elves_total": 2, "time": 75.0})
+			if p[1].ends_with("k"):
+				_input_lock = 0.0
+				_switch_dog("keeley")
 		"level":
 			Game.new_run("keeley" if p[1].ends_with("k") else "sniper")
 			Game.level_idx = int(p[1].trim_suffix("k"))
