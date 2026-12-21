@@ -44,6 +44,7 @@ The game is built mobile-first and exports as a Progressive Web App:
 These mechanics come from Shadow Shepherds:
 
 - **Pick a dog.** Keeley jumps higher and has 3 hearts. Sniper runs faster, barks farther and has 4 hearts.
+- **Switch dogs** after any level: on the level-clear screen, tap **K** for Keeley or **S** for Sniper (or press the K or S key) before you continue.
 - **Run and jump.** Coyote time and jump buffering make jumps forgiving. Hold jump to go higher.
 - **Stomp** most enemies to knock them out. Bounce off them to reach higher places.
 - **Bark** to stun enemies in front of you, damage them, and knock projectiles out of the air.

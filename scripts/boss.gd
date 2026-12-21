@@ -33,6 +33,9 @@ func setup(kind: String, lvl: Node) -> void:
 		position = Vector2(lvl.level_w / 2.0, 120)
 	else:
 		position.y = floor_y - size.y / 2.0
+		# Start at the far right, away from the dog, which spawns on the left.
+		position.x = lvl.level_w - 40 - size.x / 2.0
+		dir = -1
 	if type == "machine":
 		position.x = lvl.level_w - 40 - size.x / 2.0 - 10
 		timer = 1.5
