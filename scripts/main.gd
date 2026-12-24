@@ -382,7 +382,7 @@ func _on_level_completed(stats: Dictionary) -> void:
 	_shade(Rect2(0, 0, 960, 540), Color(0.05, 0.02, 0.1, 0.55))
 	_label("ZONE CLEAR!" if was_boss else "LEVEL CLEAR!", 52, Color("ffd84a"), Vector2(0, 40))
 	_label(GameData.LEVELS[Game.level_idx]["name"], 22, Color("fff6e0"), Vector2(0, 112))
-	_summary_dog = _image(Game.char_id + "_happy", Rect2(60, 180, 260, 240), false)
+	_summary_dog = _image(Game.char_id + "_happy", Rect2(2, 180, 260, 240), false)
 	if Game.elves > 0:
 		_image("elf_cheer", Rect2(250, 260, 110, 150), false)
 	_image("santa_thumbs", Rect2(640, 170, 240, 260), false)
