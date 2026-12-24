@@ -10,7 +10,7 @@ const CHARACTERS := {
 		"tagline": "Agile leaper. Higher jumps, lighter on her feet.",
 		"run_speed": 270.0, "jump_power": 1020.0, "max_hp": 3,
 		"bark_range": 100.0, "bark_cooldown": 0.73,
-		"size": Vector2(34, 40), "height": 58.0,
+		"size": Vector2(34, 40), "height": 60.0,
 		"stats": {"SPEED": 3, "JUMP": 5, "BARK": 3, "TOUGH": 3},
 	},
 	"sniper": {
@@ -18,7 +18,7 @@ const CHARACTERS := {
 		"tagline": "Built tough. Faster runner with a stronger bark.",
 		"run_speed": 324.0, "jump_power": 924.0, "max_hp": 4,
 		"bark_range": 135.0, "bark_cooldown": 0.53,
-		"size": Vector2(38, 44), "height": 66.0,
+		"size": Vector2(38, 44), "height": 71.0,
 		"stats": {"SPEED": 5, "JUMP": 3, "BARK": 5, "TOUGH": 4},
 	},
 }

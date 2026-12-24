@@ -26,6 +26,7 @@ var speed_boost := 0.0
 var can_double := false
 var has_double := false
 var run_phase := 0.0
+var anim_t := 0.0
 var surface := ""
 
 var sprite: Sprite2D
@@ -150,19 +151,19 @@ func _physics_process(delta: float) -> void:
 	invincible -= delta
 	speed_boost -= delta
 	if absf(velocity.x) > 20:
-		run_phase += delta * absf(velocity.x) / 28.0
+		run_phase += delta * absf(velocity.x) / 22.0
+	anim_t += delta
 
 	# Animation
-	var frame := "idle"
+	# Animation frames rendered from the 3D models
+	var frame := "idle_%d" % (int(anim_t * 6.25) % 10)
 	if not is_on_floor():
-		frame = "jump"
+		frame = "jump_0" if velocity.y < -250.0 else ("jump_1" if velocity.y < 250.0 else "jump_2")
 	elif bark_anim > 0:
-		frame = "bark"
+		frame = "bark_%d" % clampi(int((0.3 - bark_anim) / 0.3 * 6.0), 0, 5)
 	elif absf(velocity.x) > 30:
-		frame = ["run1", "run2", "run3", "run2"][int(run_phase) % 4]
+		frame = "run_%d" % (int(run_phase) % 8)
 	_set_frame(frame)
-	if bark_anim > 0 and frame != "bark":
-		pass
 	sprite.modulate.a = 0.35 if invuln > 0 and int(invuln * 15) % 2 == 0 else 1.0
 	if invincible > 0:
 		sprite.modulate = Color(1.3, 1.15, 0.6, sprite.modulate.a)

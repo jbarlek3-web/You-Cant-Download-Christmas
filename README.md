@@ -87,10 +87,21 @@ scripts/
   background.gd         Themed parallax backgrounds
   tiles_view.gd         Themed tiles
 assets/
-  sprites/              Cut from the Keeley & Sniper Christmas sprite sheet
+  sprites/              Keeley & Sniper animation frames rendered from the 3D models;
+                        Santa, elves, robots and toys cut from the Christmas sprite sheet
   art/                  Stills from the song videos (plus blurred versions for backgrounds)
   music/                Songs taken from the uploaded videos
 ```
+
+### Keeley and Sniper
+
+The dogs come from animated 3D models (`Keeley-Animated.glb` and `Sniper-Animated.glb`, 44 clips each). The repository is public, so the models are not committed: to re-render, copy them into `source_art/keeley/` and `source_art/sniper/` (that folder is git-ignored). The game is 2D, so `tools/render_dogs/render.gd` films each model from the side and saves sprite frames: a tail-wag idle, an 8-frame run, three jump poses, a 6-frame bark, plus play-bow, lie-down and sit poses for the menus. Both dogs are filmed at the same scale, so Sniper (1.0 m) stays taller than Keeley (0.8 m). To re-render after changing a model, choose different clips, or change the camera angle, edit `SHOTS` in that script and run it with a display:
+
+```
+godot --path . -s tools/render_dogs/render.gd -- /tmp/dog_frames
+```
+
+Then crop and align the frames into `assets/sprites/` the same way (one shared canvas per dog, feet on the bottom edge). `source_art/` is left out of the exported game.
 
 ### Adding or changing levels
 
